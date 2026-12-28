@@ -1,0 +1,59 @@
+"""
+Triple-confirmation Ichimoku strategy: TK cross direction + price vs cloud +
+Chikou vs price-N-bars-ago must all agree before proposing a trade. A bare TK
+cross alone whipsaws constantly on short charts (M1 in v1, M5 here); requiring all three is the
+standard, slower, more deliberate reading of the indicator — deliberately
+trades less often in exchange for fewer false signals.
+"""
+from __future__ import annotations
+from domain.ichimoku import IchimokuSnapshot
+from domain.trade_intent import TradeIntent, Direction
+from config.settings import IchimokuConfig, RiskConfig
+
+
+def propose(
+    snap: IchimokuSnapshot,
+    atr_pips: float,
+    pip_size: float,
+    cfg: IchimokuConfig,
+    risk_cfg: RiskConfig,
+) -> TradeIntent | None:
+    if atr_pips is None or atr_pips <= 0:
+        return None
+
+    long_ok = snap.tk_bullish
+    short_ok = snap.tk_bearish
+
+    if cfg.require_cloud_confirmation:
+        long_ok = long_ok and snap.price_above_cloud
+        short_ok = short_ok and snap.price_below_cloud
+
+    if cfg.require_chikou_confirmation:
+        long_ok = long_ok and snap.chikou_bullish
+        short_ok = short_ok and snap.chikou_bearish
+
+    if not long_ok and not short_ok:
+        return None
+    if long_ok and short_ok:
+        # Shouldn't be reachable given TK direction is mutually exclusive, but
+        # refuse rather than guess if it ever happens.
+        return None
+
+    direction = Direction.LONG if long_ok else Direction.SHORT
+    kijun_dist_pips = abs(snap.price - snap.kijun) / pip_size
+
+    sl_pips = max(
+        risk_cfg.min_sl_atr_mult * atr_pips,
+        min(kijun_dist_pips, risk_cfg.max_sl_atr_mult * atr_pips),
+    )
+    tp_pips = sl_pips * risk_cfg.reward_risk_ratio
+
+    reason = (
+        f"{'bullish' if direction == Direction.LONG else 'bearish'} TK cross"
+        f"{' + price vs cloud' if cfg.require_cloud_confirmation else ''}"
+        f"{' + Chikou confirm' if cfg.require_chikou_confirmation else ''}"
+        f" | tenkan={snap.tenkan:.3f} kijun={snap.kijun:.3f}"
+        f" cloud=[{snap.cloud_bottom:.3f},{snap.cloud_top:.3f}] price={snap.price:.3f}"
+    )
+
+    return TradeIntent(direction=direction, sl_pips=sl_pips, tp_pips=tp_pips, reason=reason)

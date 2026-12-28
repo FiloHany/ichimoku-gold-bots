@@ -1,0 +1,29 @@
+{
+  "bars_evaluated": 99921,
+  "total_trades": 5,
+  "wins": 1,
+  "losses": 4,
+  "win_rate_pct": 20.0,
+  "starting_equity": 10000.0,
+  "ending_equity": 9961.58,
+  "total_pnl": -38.42,
+  "return_pct": -0.38,
+  "avg_win": 41.73,
+  "avg_loss": -20.04,
+  "expectancy_per_trade": -7.68,
+  "profit_factor": 0.52,
+  "largest_win": 41.73,
+  "largest_loss": -21.76,
+  "max_drawdown": 80.15,
+  "max_drawdown_pct": 0.8,
+  "longest_win_streak": 1,
+  "longest_loss_streak": 4,
+  "avg_bars_held": 49.8,
+  "rejections": {
+    "consecutive losses (4) hit kill-switch threshold (4)": 60215
+  },
+  "symbol": "XAUUSD",
+  "timeframe": "M1",
+  "data_range": "2026-06-22 to 2026-10-06",
+  "data_span_days": 105
+}
